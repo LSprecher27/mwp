@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Node Proxy</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; text-align: center; background: #1a1a1a; color: #fff; }
+        .nav { margin-bottom: 20px; background: #333; padding: 10px; border-radius: 8px; }
+        input { padding: 10px; width: 300px; border-radius: 5px; border: none; }
+        button { padding: 10px 20px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="nav">
+        <h1>Web Proxy</h1>
+        <form id="proxyForm">
+            <input type="text" id="urlInput" placeholder="https://www.google.com" required>
+            <button type="submit">Go</button>
+        </form>
+    </div>
+
+    <script>
+        const form = document.getElementById('proxyForm');
+        const input = document.getElementById('urlInput');
+
+        form.onsubmit = (e) => {
+            e.preventDefault();
+            let url = input.value;
+            if (!url.startsWith('http')) url = 'https://' + url;
+            
+            // Redirect the main window to the proxy path
+            window.location.href = `/proxy?url=${encodeURIComponent(url)}`;
+        };
+
+        // This part is the "Magic": It tries to fix links on proxied pages
+        // only if we are already inside a proxied page.
+        if (window.location.pathname === '/proxy') {
+            const params = new URLSearchParams(window.location.search);
+            const currentUrl = new URL(params.get('url'));
+
+            document.addEventListener('click', (e) => {
+                const target = e.target.closest('a');
+                if (target && target.href) {
+                    e.preventDefault();
+                    let newUrl = new URL(target.getAttribute('href'), currentUrl.origin).href;
+                    window.location.href = `/proxy?url=${encodeURIComponent(newUrl)}`;
+                }
+            });
+        }
+    </script>
+</body>
+</html>
